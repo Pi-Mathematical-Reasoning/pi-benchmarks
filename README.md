@@ -28,32 +28,31 @@ in to AWS, and from their upstream otherwise.
 | [`math-500`](datasets/math-500.toml) | The 500 MATH test problems OpenAI selected for "Let's Verify Step by Step" | 447 KB | The scored benchmark |
 | [`math-train-12k`](datasets/math-train-12k.toml) | The 12,000 MATH problems PRM800K trains on: MATH's training split and the test problems not in MATH-500 | 5.1 MB | The source of the 30 development problems |
 
-Each file lives at `data/<name>/<sha256>/<file name>` in the bucket
-`jaws-pi-benchmarks-problems`. A changed file has a new key, so nothing is
-ever overwritten. `uv run pi-benchmarks check` prints every key.
+Each file lives at `data/<name>/<sha256>/<file name>`. A changed file has a new
+key, so nothing is ever overwritten. `uv run pi-benchmarks check` prints each
+key in the selected bucket.
 
 ## How it works
 
-- **[`jaws.yaml`](jaws.yaml)** declares one dataset and nothing else. Jaws
-  creates a private, versioned, kept-forever bucket, with no network and no
-  instances.
+- **[`project.hcl`](project.hcl)** requests the private, versioned `problems`
+  bucket in production. [`jaws.yaml`](jaws.yaml) records the legacy bucket and
+  the dataset prefix used to derive object keys.
 - **A manifest** in `datasets/` names the upstream URL, pinned to a revision,
   and the file's SHA-256, size and license.
-- **Nothing automated writes the bucket.** The owner imports each file with
-  admin credentials, and only the owner's credentials can read it.
+- **The owner imports each file.** The V2 binding uses scoped AWS credentials
+  and the bucket owner's account for every S3 request.
 
 ## Importing a file
 
-Sign in to the production account first:
+For V2, set `PI_BENCHMARKS_BUCKET` and `PI_BENCHMARKS_BUCKET_OWNER` from the
+approved binding and select the owner-operated importer profile with
+`AWS_PROFILE` or `--profile`. With both binding variables unset, the command
+uses the legacy destination from `jaws.yaml` with the selected AWS profile.
+
+Preview the object locations, import, and verify the stored files.
 
 ```sh
-aws sso login --profile jaws-prod
-export AWS_PROFILE=jaws-prod
-```
-
-Then import, and verify everything the bucket holds:
-
-```sh
+uv run pi-benchmarks check
 uv run pi-benchmarks import math-500
 uv run pi-benchmarks import math-train-12k --from ../Pi/data/math-dev-5bb914caa970.parquet
 uv run pi-benchmarks verify

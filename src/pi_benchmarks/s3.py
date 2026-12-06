@@ -13,8 +13,9 @@ class S3Error(Exception):
 
 
 class AwsCli:
-    def __init__(self, profile: str | None = None):
+    def __init__(self, profile: str | None = None, *, expected_owner: str | None = None):
         self._profile = profile
+        self._expected_owner = expected_owner
 
     def put_new(self, bucket: str, key: str, path: Path) -> bool:
         """Upload `path` unless the key exists: True if uploaded, False if it was there.
@@ -48,6 +49,8 @@ class AwsCli:
     def _run(self, operation: str, *arguments: str, expected: set[str]) -> str | None:
         """None on success, or the error code if it is one of `expected`."""
         command = ["aws", "s3api", operation, *arguments]
+        if self._expected_owner:
+            command[3:3] = ["--expected-bucket-owner", self._expected_owner]
         if self._profile:
             command += ["--profile", self._profile]
         try:
@@ -64,6 +67,6 @@ class AwsCli:
         if code in _SIGN_IN or "aws sso login" in done.stderr:
             raise S3Error(
                 f"the AWS credentials have expired or are missing ({code}): run "
-                "`aws sso login --profile jaws-prod` and set AWS_PROFILE=jaws-prod"
+                "`aws sso login` for the selected AWS profile"
             )
         raise S3Error(f"aws s3api {operation} failed: {done.stderr.strip() or done.returncode}")

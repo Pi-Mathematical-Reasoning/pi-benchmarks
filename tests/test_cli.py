@@ -73,6 +73,30 @@ def test_import_again_reports_the_file_already_present(aws, tmp_path, capsys):
     assert "sample: already present" in capsys.readouterr().out
 
 
+def test_reviewed_binding_pins_bucket_and_owner_on_import_and_readback(aws, tmp_path, monkeypatch):
+    bucket = "example-problems"
+    owner = "111111111111"
+    monkeypatch.setenv("PI_BENCHMARKS_BUCKET", bucket)
+    monkeypatch.setenv("PI_BENCHMARKS_BUCKET_OWNER", owner)
+    root = str(project(tmp_path))
+    args = ["import", "sample", "--from", str(local_copy(tmp_path)), "--root", root]
+
+    assert main(args) == main(args) == 0
+    calls = [json.loads(line) for line in (aws / "calls.jsonl").read_text().splitlines()]
+    assert [call[1] for call in calls] == ["put-object", "get-object", "put-object", "get-object"]
+    assert all(call[call.index("--bucket") + 1] == bucket for call in calls)
+    assert all(call[call.index("--expected-bucket-owner") + 1] == owner for call in calls)
+
+
+def test_partial_binding_stops_before_aws(aws, tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("PI_BENCHMARKS_BUCKET", "example-problems")
+    monkeypatch.delenv("PI_BENCHMARKS_BUCKET_OWNER", raising=False)
+
+    assert main(["verify", "--root", str(project(tmp_path))]) == 1
+    assert "PI_BENCHMARKS_BUCKET_OWNER" in capsys.readouterr().err
+    assert not (aws / "calls.jsonl").exists()
+
+
 def test_import_refuses_a_file_that_does_not_match_and_uploads_nothing(aws, tmp_path, capsys):
     tampered = local_copy(tmp_path, CONTENT.replace(b'"2"', b'"3"'))
 

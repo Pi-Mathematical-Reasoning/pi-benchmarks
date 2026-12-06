@@ -1,6 +1,8 @@
 """The `pi-benchmarks` command: check the manifests, import a file, verify the bucket."""
 
 import argparse
+import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -15,15 +17,16 @@ def main(argv: list[str] | None = None) -> int:
     try:
         dataset = load_dataset(options.root / "jaws.yaml")
         manifests = load_manifests(options.root / "datasets", prefix=dataset.prefix)
+        bucket_name, expected_owner = _bucket_binding(dataset.bucket)
     except (ManifestError, OSError) as error:
         return _fail(error)
 
     if options.command == "check":
         for manifest in manifests:
-            print(f"{manifest.name}: s3://{dataset.bucket}/{manifest.key} ({manifest.size} bytes)")
+            print(f"{manifest.name}: s3://{bucket_name}/{manifest.key} ({manifest.size} bytes)")
         return 0
 
-    bucket = AwsCli(profile=options.profile)
+    bucket = AwsCli(profile=options.profile, expected_owner=expected_owner)
     with tempfile.TemporaryDirectory() as workdir:
         try:
             if options.command == "import":
@@ -31,12 +34,12 @@ def main(argv: list[str] | None = None) -> int:
                 if not chosen:
                     return _fail(f"no manifest named {options.name} in {options.root / 'datasets'}")
                 outcome = import_file(
-                    chosen[0], dataset.bucket, bucket, workdir=Path(workdir), source=options.source
+                    chosen[0], bucket_name, bucket, workdir=Path(workdir), source=options.source
                 )
                 print(f"{options.name}: {outcome}")
                 return 0
 
-            report = verify(manifests, dataset.bucket, bucket, workdir=Path(workdir))
+            report = verify(manifests, bucket_name, bucket, workdir=Path(workdir))
         except (MirrorError, S3Error, OSError) as error:
             return _fail(error)
 
@@ -48,6 +51,21 @@ def main(argv: list[str] | None = None) -> int:
 def _fail(error: Exception | str) -> int:
     print(f"error: {error}", file=sys.stderr)
     return 1
+
+
+def _bucket_binding(legacy_bucket: str) -> tuple[str, str | None]:
+    bucket = os.environ.get("PI_BENCHMARKS_BUCKET")
+    owner = os.environ.get("PI_BENCHMARKS_BUCKET_OWNER")
+    if bucket is None and owner is None:
+        return legacy_bucket, None
+    if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", bucket or "") or not re.fullmatch(
+        r"[0-9]{12}", owner or ""
+    ):
+        raise ManifestError(
+            "set PI_BENCHMARKS_BUCKET and PI_BENCHMARKS_BUCKET_OWNER "
+            "to the reviewed bucket and account"
+        )
+    return bucket, owner
 
 
 def _parser() -> argparse.ArgumentParser:
