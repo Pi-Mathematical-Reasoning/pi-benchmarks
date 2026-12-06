@@ -1,4 +1,4 @@
-contract_version = "0.10.0"
+contract_version = "0.11.0"
 project          = "pi-benchmarks"
 
 resource "problems" {
