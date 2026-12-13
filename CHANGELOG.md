@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/Pi-Mathematical-Reasoning/pi-benchmarks/compare/v0.2.1...v0.3.0) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* **infra:** move the problems request into .jaws
+
+### Features
+
+* **infra:** move the problems request into .jaws ([4a6c3b9](https://github.com/Pi-Mathematical-Reasoning/pi-benchmarks/commit/4a6c3b9b88fdac796db071786a19e938fe77fbd8))
+
 ## [0.2.1](https://github.com/Pi-Mathematical-Reasoning/pi-benchmarks/compare/v0.2.0...v0.2.1) (2026-12-11)
 
 
