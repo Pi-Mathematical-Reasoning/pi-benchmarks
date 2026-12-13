@@ -2,6 +2,7 @@
   "name": "pi-benchmarks",
   "version": "0.0.0",
   "private": true,
+  "files": [],
   "description": "Commit-message tooling for pi-benchmarks. The tool itself is Python; see README.md.",
   "license": "MIT",
   "type": "module",
