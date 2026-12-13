@@ -34,9 +34,10 @@ key in the selected bucket.
 
 ## How it works
 
-- **[`project.hcl`](project.hcl)** requests the private, versioned `problems`
-  bucket in production. [`jaws.yaml`](jaws.yaml) records the legacy bucket and
-  the dataset prefix used to derive object keys.
+- **[`.jaws/project.hcl`](.jaws/project.hcl)** requests the private, versioned
+  `problems` bucket in production. See [JAWS validation](.jaws/README.md).
+  [`jaws.yaml`](jaws.yaml) records the legacy bucket and the dataset prefix
+  used to derive object keys.
 - **A manifest** in `datasets/` names the upstream URL, pinned to a revision,
   and the file's SHA-256, size and license.
 - **The owner imports each file.** The V2 binding uses scoped AWS credentials
